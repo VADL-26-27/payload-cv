@@ -1,0 +1,4 @@
+/Users/matthewhu/Projects/vadl/payload-cv/pink_detector/build/CMakeFiles/pink_detector.dir
+/Users/matthewhu/Projects/vadl/payload-cv/pink_detector/build/CMakeFiles/pink_detect.dir
+/Users/matthewhu/Projects/vadl/payload-cv/pink_detector/build/CMakeFiles/edit_cache.dir
+/Users/matthewhu/Projects/vadl/payload-cv/pink_detector/build/CMakeFiles/rebuild_cache.dir

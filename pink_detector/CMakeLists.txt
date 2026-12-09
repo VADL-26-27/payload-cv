@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.16)
+project(pink_detector CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(OpenCV REQUIRED)
+set(PINK_CV_MODULES core imgproc imgcodecs highgui videoio)
+if(OpenCV_VERSION_MAJOR GREATER_EQUAL 5)
+  list(APPEND PINK_CV_MODULES geometry)  # contour/shape functions moved here in OpenCV 5
+endif()
+find_package(OpenCV REQUIRED COMPONENTS ${PINK_CV_MODULES})
+
+add_library(pink_detector pink_detector.cpp)
+target_include_directories(pink_detector PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(pink_detector PUBLIC ${OpenCV_LIBS})
+
+add_executable(pink_detect main.cpp)
+target_link_libraries(pink_detect PRIVATE pink_detector)

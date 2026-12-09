@@ -1,0 +1,2 @@
+/usr/bin/ar qc libpink_detector.a CMakeFiles/pink_detector.dir/pink_detector.cpp.o
+/usr/bin/ranlib libpink_detector.a

@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/Users/matthewhu/Projects/vadl/payload-cv/pink_detector/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
