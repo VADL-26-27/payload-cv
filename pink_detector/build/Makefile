@@ -142,6 +142,43 @@ pink_detect/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pink_detect.dir/build.make CMakeFiles/pink_detect.dir/build
 .PHONY : pink_detect/fast
 
+#=============================================================================
+# Target rules for targets named calibrate
+
+# Build rule for target.
+calibrate: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 calibrate
+.PHONY : calibrate
+
+# fast build rule for target.
+calibrate/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/calibrate.dir/build.make CMakeFiles/calibrate.dir/build
+.PHONY : calibrate/fast
+
+calibrate.o: calibrate.cpp.o
+.PHONY : calibrate.o
+
+# target to build an object file
+calibrate.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/calibrate.dir/build.make CMakeFiles/calibrate.dir/calibrate.cpp.o
+.PHONY : calibrate.cpp.o
+
+calibrate.i: calibrate.cpp.i
+.PHONY : calibrate.i
+
+# target to preprocess a source file
+calibrate.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/calibrate.dir/build.make CMakeFiles/calibrate.dir/calibrate.cpp.i
+.PHONY : calibrate.cpp.i
+
+calibrate.s: calibrate.cpp.s
+.PHONY : calibrate.s
+
+# target to generate assembly for a file
+calibrate.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/calibrate.dir/build.make CMakeFiles/calibrate.dir/calibrate.cpp.s
+.PHONY : calibrate.cpp.s
+
 main.o: main.cpp.o
 .PHONY : main.o
 
@@ -198,8 +235,12 @@ help:
 	@echo "... depend"
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
+	@echo "... calibrate"
 	@echo "... pink_detect"
 	@echo "... pink_detector"
+	@echo "... calibrate.o"
+	@echo "... calibrate.i"
+	@echo "... calibrate.s"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"

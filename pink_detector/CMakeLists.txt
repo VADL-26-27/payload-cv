@@ -10,7 +10,11 @@ endif()
 find_package(OpenCV REQUIRED)
 set(PINK_CV_MODULES core imgproc imgcodecs highgui videoio)
 if(OpenCV_VERSION_MAJOR GREATER_EQUAL 5)
-  list(APPEND PINK_CV_MODULES geometry)  # contour/shape functions moved here in OpenCV 5
+  # OpenCV 5 split calib3d: contour/shape functions + undistortPoints/projectPoints -> geometry,
+  # calibrateCamera -> calib, findChessboardCorners -> objdetect.
+  list(APPEND PINK_CV_MODULES geometry calib objdetect)
+else()
+  list(APPEND PINK_CV_MODULES calib3d)
 endif()
 find_package(OpenCV REQUIRED COMPONENTS ${PINK_CV_MODULES})
 
@@ -20,3 +24,7 @@ target_link_libraries(pink_detector PUBLIC ${OpenCV_LIBS})
 
 add_executable(pink_detect main.cpp)
 target_link_libraries(pink_detect PRIVATE pink_detector)
+
+# Camera calibration tool: writes the YAML file used by `pink_detect --calib`.
+add_executable(calibrate calibrate.cpp)
+target_link_libraries(calibrate PRIVATE pink_detector)

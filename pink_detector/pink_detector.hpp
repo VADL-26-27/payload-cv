@@ -5,6 +5,7 @@
 
 #include <opencv2/core.hpp>
 #include <optional>
+#include <string>
 #include <vector>
 
 struct DetectorConfig {
@@ -47,8 +48,26 @@ struct CameraIntrinsics {
     double cx;  // horizontal pixel coordinate (column)
     double cy;  // vertical pixel coordinate (row)
 
+    // Lens distortion coefficients (k1, k2, p1, p2, k3) from calibration. Real lenses bend straight
+    // lines, mostly near the image edges; pixelToAngles() corrects for it when this is non-empty.
+    // Empty = ideal pinhole, no distortion (the fromHFov / simulator case).
+    std::vector<double> dist = {};
+
+    // Resolution the values above were measured at (0 = unknown, e.g. from fromHFov before use).
+    int width  = 0;
+    int height = 0;
+
     // Build from a horizontal field of view (useful in simulation, where FOV is a camera parameter).
+    // Assumes an ideal camera: square pixels, centered principal point, no distortion.
     static CameraIntrinsics fromHFov(int width, int height, double hfovDeg);
+
+    // Load measured values from a YAML file written by the `calibrate` tool.
+    // Throws std::runtime_error if the file can't be read.
+    static CameraIntrinsics load(const std::string& path);
+
+    // Same camera at a different frame resolution (e.g. calibrated at 1920x1080, running at 1280x720).
+    // Only valid if the aspect ratio is unchanged (a pure resize, not a crop).
+    CameraIntrinsics scaledTo(int newWidth, int newHeight) const;
 };
 
 /*
@@ -77,7 +96,8 @@ public:
     DetectorConfig& config() { return cfg_; }
 
     // Pixel -> pan/tilt angles (radians) relative to the camera's optical axis.
-    // pan > 0 = right, tilt > 0 = up. Does NOT include laser-camera parallax.
+    // pan > 0 = right, tilt > 0 = up. Removes lens distortion first if K.dist is set.
+    // Does NOT include laser-camera parallax.
     static cv::Point2d pixelToAngles(const cv::Point2f& px, const CameraIntrinsics& K);
 
 private:

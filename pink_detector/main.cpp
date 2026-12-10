@@ -1,10 +1,11 @@
 // main.cpp - test harness for PinkDetector.
 //
 // Usage:
-//   pink_detect <image|video|camera_index> [--hfov DEG] [--tune] [--headless] [--out FILE]
+//   pink_detect <image|video|camera_index> [--hfov DEG | --calib FILE] [--tune] [--headless] [--out FILE]
 //
 //   --hfov DEG   camera horizontal field of view (from your sim's camera settings);
 //                enables printing pan/tilt angles for the laser
+//   --calib FILE measured intrinsics from the `calibrate` tool (real cameras); overrides --hfov
 //   --tune       show HSV trackbars + mask window to tune thresholds live
 //   --headless   no windows; just print results (for CI / remote machines)
 //   --out FILE   save the annotated frame (single image mode)
@@ -25,6 +26,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
+#include <exception>
 #include <optional>
 #include <string>
 
@@ -57,20 +60,44 @@ static void printResult(int frame, const std::optional<Detection>& d,
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: %s <image|video|camera_index> [--hfov DEG] [--tune] "
-                             "[--headless] [--out FILE]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <image|video|camera_index> [--hfov DEG | --calib FILE] "
+                             "[--tune] [--headless] [--out FILE]\n", argv[0]);
         return 1;
     }
     std::string src = argv[1];
     double hfov = 0;
     bool tune = false, headless = false;
-    std::string outPath;
+    std::string outPath, calibPath;
     for (int i = 2; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--hfov") && i + 1 < argc) hfov = std::atof(argv[++i]);
+        else if (!std::strcmp(argv[i], "--calib") && i + 1 < argc) calibPath = argv[++i];
         else if (!std::strcmp(argv[i], "--tune")) tune = true;
         else if (!std::strcmp(argv[i], "--headless")) headless = true;
         else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) outPath = argv[++i];
     }
+
+    std::optional<CameraIntrinsics> calib;
+    if (!calibPath.empty()) {
+        try {
+            calib = CameraIntrinsics::load(calibPath);
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "%s\n", e.what());
+            return 1;
+        }
+    }
+    // Camera intrinsics for a frame of this size: calibration file if given, else --hfov, else none.
+    auto makeIntrinsics = [&](int w, int h) -> std::optional<CameraIntrinsics> {
+        if (calib) {
+            if (calib->width > 0 && calib->height > 0 &&
+                std::abs(static_cast<double>(w) / h - static_cast<double>(calib->width) / calib->height) > 0.01)
+                std::fprintf(stderr, "warning: frame %dx%d has a different aspect ratio than the "
+                             "calibration (%dx%d); angles will be wrong. Recalibrate at this resolution.\n",
+                             w, h, calib->width, calib->height);
+            return calib->scaledTo(w, h);
+        }
+        if (hfov > 0) return CameraIntrinsics::fromHFov(w, h, hfov);
+        return std::nullopt;
+    };
 
     PinkDetector detector;
 
@@ -94,8 +121,7 @@ int main(int argc, char** argv) {
     // Single image mode.
     cv::Mat img = cv::imread(src);
     if (!img.empty()) {
-        std::optional<CameraIntrinsics> K;
-        if (hfov > 0) K = CameraIntrinsics::fromHFov(img.cols, img.rows, hfov);
+        std::optional<CameraIntrinsics> K = makeIntrinsics(img.cols, img.rows);
         do {
             applyTrackbars();
             auto d = detector.detect(img);
@@ -122,7 +148,7 @@ int main(int argc, char** argv) {
     std::optional<CameraIntrinsics> K;
     cv::Mat frame;
     for (int n = 0; cap.read(frame); ++n) {
-        if (hfov > 0 && !K) K = CameraIntrinsics::fromHFov(frame.cols, frame.rows, hfov);
+        if (n == 0) K = makeIntrinsics(frame.cols, frame.rows);
         applyTrackbars();
         auto d = detector.detect(frame);
         printResult(n, d, K);
