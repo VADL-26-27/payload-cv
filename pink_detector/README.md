@@ -15,7 +15,6 @@ cmake --build build
 
 This produces:
 - `build/pink_detect`, a command-line test program
-- `build/calibrate`, a camera calibration tool (see [Camera calibration](#camera-calibration))
 - `build/libpink_detector.a`, the detector library to link into other code (sim bridge, flight software)
 
 ## Usage
@@ -37,7 +36,7 @@ This produces:
 | Flag | What it does |
 |---|---|
 | `--hfov DEG` | Camera horizontal field of view in degrees. Adds pan/tilt angles to the output, assuming an ideal camera. Use for the simulator. Without it (or `--calib`), output is in pixels only. |
-| `--calib FILE` | Loads measured camera values from the `calibrate` tool (fx, fy, cx, cy + lens distortion). Adds pan/tilt angles with distortion corrected. Use for real cameras. Overrides `--hfov`. Works at other resolutions with the same aspect ratio. |
+| `--calib FILE` | Loads measured camera values from the [`calibrate_camera`](../calibrate_camera/README.md) tool (fx, fy, cx, cy + lens distortion). Adds pan/tilt angles with distortion corrected. Use for real cameras. Overrides `--hfov`. Works at other resolutions with the same aspect ratio. |
 | `--tune` | Opens a "mask" window with HSV sliders so you can tune which colors count as pink. White = detected, black = not. Values are **not saved**; copy them into `DetectorConfig` when done. |
 | `--headless` | Shows no windows and only prints results. For SSH, onboard computers and scripts. With a single image, the exit code is `0` if a target is found, `2` if none, `1` on error. |
 | `--out FILE` | Saves the annotated image. **Single-image mode only.** |
@@ -98,7 +97,7 @@ tilt = -atan((v - cy) / fy)
 - `cx, cy` (the principal point) are the pixel the camera points straight at.
 - `fx, fy` (the focal length in pixels) set how many degrees a pixel offset corresponds to.
 
-These come from `CameraIntrinsics::fromHFov()` (simulator) or from the `calibrate` tool via
+These come from `CameraIntrinsics::fromHFov()` (simulator) or from the [`calibrate_camera`](../calibrate_camera/README.md) tool via
 `CameraIntrinsics::load()` (real camera). With calibrated values, lens distortion is removed
 from the pixel first (`cv::undistortPoints`). See the comments in [pink_detector.hpp](pink_detector.hpp).
 
@@ -121,59 +120,9 @@ Link against the `pink_detector` CMake target.
 
 ## Camera calibration
 
-`--hfov` assumes an ideal camera. Real cameras differ from their datasheet FOV, the lens
-center is a few pixels off, and lenses distort the image. The `calibrate` tool measures all
-of this from photos of a checkerboard. Do it once per camera + lens + resolution + focus
-setting. Not needed for the simulator.
-
-```
-./build/calibrate <camera_index|image_folder> --corners COLSxROWS --square SIZE [--out FILE] [--min N] [--save-dir DIR]
-```
-
-| Flag | What it does |
-|---|---|
-| `--corners COLSxROWS` | **Required.** Number of **inner** corners (where 4 squares meet), not squares. A 10×7-square board is `9x6`. If wrong, the board is never found. |
-| `--square SIZE` | **Required.** Side length of one square, measured on your printout (e.g. `25` for 25 mm). Does not affect fx/fy/cx/cy; it sets the units of the board positions. |
-| `--out FILE` | Output file (default `camera.yaml`). |
-| `--min N` | Camera mode: minimum captures before calibrating (default 15). |
-| `--save-dir DIR` | Camera mode: also save each captured frame as a PNG in `DIR` (must exist), so you can re-run on a folder later. |
-
-### Steps
-
-1. **Make a board.** Print OpenCV's checkerboard (10×7 squares → `9x6` inner corners) at 100%
-   scale. Measure one square with a ruler, since printers scale slightly. Glue it to something
-   rigid and flat (foam board, clipboard). A bent board ruins the calibration.
-2. **Set the camera up as it will fly:** same resolution, autofocus/zoom off if possible.
-3. **Capture 20–30 views.** Either:
-   - **Live:** `./build/calibrate 0 --corners 9x6 --square 25`. Corners are drawn when the
-     board is detected. Press **SPACE** to capture, **U** to undo, **C** to calibrate and save,
-     **Esc** to quit. Gray outlines show the areas you've already covered.
-   - **From photos:** put them in a folder and run `./build/calibrate photos/ --corners 9x6 --square 25`.
-
-   Vary the views: board in the center, all four corners and edges of the frame (distortion is
-   strongest there), tilted ±30–45° in each direction, near and far. Keep every photo sharp.
-4. **Check the report.**
-   - **RMS reprojection error:** < 0.5 px is good, < 1 px usable. If higher, delete views
-     marked `<-- high` (blurry or misdetected) and rerun.
-   - `fx ≈ fy`, and `cx, cy` near the image center. The tool warns if not.
-5. **Use it:** `./build/pink_detect 0 --calib camera.yaml`.
-
-### Output file
-
-```yaml
-image_width: 1280
-image_height: 720
-camera_matrix: [fx 0 cx; 0 fy cy; 0 0 1]
-distortion_coefficients: [k1 k2 p1 p2 k3]
-rms_reprojection_error: 0.136
-hfov_deg: 65.25
-vfov_deg: 39.50
-# + calibration time, number of views, board size
-```
-
-A calibration file can be used at a different resolution if the aspect ratio is the same
-(e.g. 1920×1080 → 1280×720); values are scaled automatically. A different aspect ratio
-usually means the sensor is cropped, so recalibrate at that resolution.
+`--hfov` assumes an ideal camera. For real cameras, measure the intrinsics and lens distortion
+with the standalone [`calibrate_camera`](../calibrate_camera/README.md) tool and pass the
+resulting file with `--calib`. Not needed for the simulator.
 
 ## Tuning
 
@@ -196,7 +145,7 @@ The current code handles **perception only**: where the target is and which dire
 - [ ] **Simulator integration.** Replace the `cv::VideoCapture` loop in `main.cpp` with frames from the sim (ROS topic via `cv_bridge`, socket, shared memory, …).
 - [ ] **Gimbal control.** Send pan/tilt to the laser gimbal; nothing moves hardware yet.
 - [ ] **Laser–camera parallax.** Angles are measured from the camera. If the laser is mounted apart from it, the angles need a correction that depends on target distance.
-- [ ] **Calibrate the payload camera.** The tool exists (`calibrate`); run it on the real camera at flight resolution and focus, and verify with a target at a known angle.
+- [ ] **Calibrate the payload camera.** The tool exists (`calibrate_camera`); run it on the real camera at flight resolution and focus, and verify with a target at a known angle.
 - [ ] **Temporal smoothing/tracking.** Each frame is detected independently, so the aim point can jitter. Add filtering (e.g. exponential smoothing or a Kalman filter) and reject sudden jumps.
 - [ ] **Robust target selection.** Currently "largest solid pink blob." Consider shape or size checks and the previous frame's position to reject false targets.
 - [ ] **Persist tuned thresholds.** Load `DetectorConfig` from a config file instead of hardcoding it, and have `--tune` print or save the final values.

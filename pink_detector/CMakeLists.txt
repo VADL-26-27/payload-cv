@@ -24,7 +24,3 @@ target_link_libraries(pink_detector PUBLIC ${OpenCV_LIBS})
 
 add_executable(pink_detect main.cpp)
 target_link_libraries(pink_detect PRIVATE pink_detector)
-
-# Camera calibration tool: writes the YAML file used by `pink_detect --calib`.
-add_executable(calibrate calibrate.cpp)
-target_link_libraries(calibrate PRIVATE pink_detector)

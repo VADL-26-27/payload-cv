@@ -61,7 +61,7 @@ struct CameraIntrinsics {
     // Assumes an ideal camera: square pixels, centered principal point, no distortion.
     static CameraIntrinsics fromHFov(int width, int height, double hfovDeg);
 
-    // Load measured values from a YAML file written by the `calibrate` tool.
+    // Load measured values from a YAML file written by the `calibrate_camera` tool.
     // Throws std::runtime_error if the file can't be read.
     static CameraIntrinsics load(const std::string& path);
 

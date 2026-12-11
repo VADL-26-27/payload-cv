@@ -5,7 +5,7 @@
 //
 //   --hfov DEG   camera horizontal field of view (from your sim's camera settings);
 //                enables printing pan/tilt angles for the laser
-//   --calib FILE measured intrinsics from the `calibrate` tool (real cameras); overrides --hfov
+//   --calib FILE measured intrinsics from the `calibrate_camera` tool (real cameras); overrides --hfov
 //   --tune       show HSV trackbars + mask window to tune thresholds live
 //   --headless   no windows; just print results (for CI / remote machines)
 //   --out FILE   save the annotated frame (single image mode)

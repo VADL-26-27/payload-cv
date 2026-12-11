@@ -1,9 +1,9 @@
-// calibrate.cpp - measures a camera's intrinsics (fx, fy, cx, cy) and lens distortion
+// calibrate_camera.cpp - measures a camera's intrinsics (fx, fy, cx, cy) and lens distortion
 // from photos of a printed checkerboard, and saves them to a YAML file that
 // `pink_detect --calib FILE` (or CameraIntrinsics::load) can read.
 //
 // Usage:
-//   calibrate <camera_index|image_folder> --corners COLSxROWS --square SIZE [--out FILE] [--min N]
+//   calibrate_camera <camera_index|image_folder> --corners COLSxROWS --square SIZE [--out FILE] [--min N]
 //
 //   --corners COLSxROWS  INNER corners of the board (where 4 squares meet), e.g. 9x6 for a
 //                        10x7-square board. Required.
@@ -213,7 +213,7 @@ int runCamera(const Options& opt) {
                     found ? cv::Scalar(0, 200, 0) : cv::Scalar(0, 0, 255), 2);
         cv::putText(vis, "C = calibrate  U = undo  ESC = quit", {20, 75},
                     cv::FONT_HERSHEY_SIMPLEX, 0.6, {255, 255, 255}, 1);
-        cv::imshow("calibrate", vis);
+        cv::imshow("calibrate_camera", vis);
 
         int key = cv::waitKey(1) & 0xFF;
         if (key == 27) return 0;
